@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة المخزون</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; }
+        .container { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); max-width: 900px; margin: auto; }
+        h1, h2 { color: #333; }
+        form { margin-bottom: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9; }
+        form div { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="number"], textarea { width: calc(100% - 22px); padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background-color: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        .item-list { margin-top: 20px; }
+        .item-list table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .item-list th, .item-list td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .item-list th { background-color: #f2f2f2; }
+        .message { margin-top: 10px; padding: 10px; border-radius: 5px; }
+        .message.success { background-color: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .message.error { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>نظام إدارة المخزون</h1>
+
+        <div class="message" id="message-area" style="display:none;"></div>
+
+        <form id="addItemForm">
+            <h2>إضافة عنصر مخزون جديد</h2>
+            <div>
+                <label for="itemName">الاسم:</label>
+                <input type="text" id="itemName" name="name" required>
+            </div>
+            <div>
+                <label for="itemDescription">الوصف:</label>
+                <textarea id="itemDescription" name="description"></textarea>
+            </div>
+            <div>
+                <label for="itemQuantity">الكمية:</label>
+                <input type="number" id="itemQuantity" name="quantity" required min="0">
+            </div>
+            <div>
+                <label for="itemPrice">السعر:</label>
+                <input type="number" id="itemPrice" name="price" required min="0" step="0.01">
+            </div>
+            <div>
+                <label for="itemCategory">الفئة:</label>
+                <input type="text" id="itemCategory" name="category">
+            </div>
+            <button type="submit">إضافة عنصر</button>
+        </form>
+
+        <form id="updateItemForm">
+            <h2>تحديث عنصر مخزون</h2>
+            <div>
+                <label for="updateItemId">معرف العنصر (ID):</label>
+                <input type="number" id="updateItemId" name="id" required>
+            </div>
+            <div>
+                <label for="updateItemName">الاسم (اختياري):</label>
+                <input type="text" id="updateItemName" name="name">
+            </div>
+            <div>
+                <label for="updateItemDescription">الوصف (اختياري):</label>
+                <textarea id="updateItemDescription" name="description"></textarea>
+            </div>
+            <div>
+                <label for="updateItemQuantity">الكمية (اختياري):</label>
+                <input type="number" id="updateItemQuantity" name="quantity" min="0">
+            </div>
+            <div>
+                <label for="updateItemPrice">السعر (اختياري):</label>
+                <input type="number" id="updateItemPrice" name="price" min="0" step="0.01">
+            </div>
+            <div>
+                <label for="updateItemCategory">الفئة (اختياري):</label>
+                <input type="text" id="updateItemCategory" name="category">
+            </div>
+            <button type="submit">تحديث العنصر</button>
+        </form>
+
+        <form id="deleteItemForm">
+            <h2>حذف عنصر مخزون</h2>
+            <div>
+                <label for="deleteItemId">معرف العنصر (ID):</label>
+                <input type="number" id="deleteItemId" name="id" required>
+            </div>
+            <button type="submit">حذف العنصر</button>
+        </form>
+
+        <h2>جميع عناصر المخزون</h2>
+        <button onclick="fetchAllItems()">تحديث القائمة</button>
+        <div class="item-list" id="itemList">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>الاسم</th>
+                        <th>الوصف</th>
+                        <th>الكمية</th>
+                        <th>السعر</th>
+                        <th>الفئة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- سيتم ملء هذا بواسطة JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const messageArea = document.getElementById("message-area");
+
+        function showMessage(text, type) {
+            messageArea.textContent = text;
+            messageArea.className = `message ${type}`;
+            messageArea.style.display = "block";
+            setTimeout(() => {
+                messageArea.style.display = "none";
+            }, 5000);
+        }
+
+    
+        async function fetchAllItems() {
+            try {
+                const response = await fetch("/api/inventory/");
+                const items = await response.json();
+                const itemListBody = document.querySelector("#itemList tbody");
+                itemListBody.innerHTML = "";
+                items.forEach(item => {
+                    const row = itemListBody.insertRow();
+                    row.insertCell().textContent = item.id;
+                    row.insertCell().textContent = item.name;
+                    row.insertCell().textContent = item.description;
+                    row.insertCell().textContent = item.quantity;
+                    row.insertCell().textContent = item.price;
+                    row.insertCell().textContent = item.category;
+                });
+            } catch (error) {
+                console.error("Error fetching items:", error);
+                showMessage("فشل في جلب عناصر المخزون.", "error");
+            }
+        }
+
+        document.getElementById("addItemForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            data.quantity = parseInt(data.quantity);
+            data.price = parseFloat(data.price);
+
+            try {
+                const response = await fetch("/api/inventory/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showMessage("تم إضافة العنصر بنجاح!", "success");
+                    e.target.reset();
+                    fetchAllItems();
+                } else {
+                    showMessage(`فشل في إضافة العنصر: ${result.error || response.statusText}`, "error");
+                }
+            } catch (error) {
+                console.error("Error adding item:", error);
+                showMessage("حدث خطأ أثناء إضافة العنصر.", "error");
+            }
+        });
+
+        document.getElementById("updateItemForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const id = formData.get("id");
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                if (key !== "id" && value) { 
+                    if (key === "quantity") data[key] = parseInt(value);
+                    else if (key === "price") data[key] = parseFloat(value);
+                    else data[key] = value;
+                }
+            }
+
+            if (Object.keys(data).length === 0) {
+                showMessage("يرجى إدخال حقول لتحديثها.", "error");
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/inventory/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showMessage("تم تحديث العنصر بنجاح!", "success");
+                    e.target.reset();
+                    fetchAllItems();
+                } else {
+                    showMessage(`فشل في تحديث العنصر: ${result.error || response.statusText}`, "error");
+                }
+            } catch (error) {
+                console.error("Error updating item:", error);
+                showMessage("حدث خطأ أثناء تحديث العنصر.", "error");
+            }
+        });
+
+        document.getElementById("searchItemForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const name = formData.get("name");
+            const category = formData.get("category");
+            let queryParams = [];
+            if (name) queryParams.push(`name=${name}`);
+            if (category) queryParams.push(`category=${category}`);
+            const queryString = queryParams.join("&");
+
+            try {
+                const response = await fetch(`/api/inventory/search?${queryString}`);
+                const items = await response.json();
+                const itemListBody = document.querySelector("#itemList tbody");
+                itemListBody.innerHTML = "";
+                items.forEach(item => {
+                    const row = itemListBody.insertRow();
+                    row.insertCell().textContent = item.id;
+                    row.insertCell().textContent = item.name;
+                    row.insertCell().textContent = item.description;
+                    row.insertCell().textContent = item.quantity;
+                    row.insertCell().textContent = item.price;
+                    row.insertCell().textContent = item.category;
+                });
+                showMessage(`تم العثور على ${items.length} نتائج.`, "success");
+            } catch (error) {
+                console.error("Error searching items:", error);
+                showMessage("فشل في البحث عن عناصر المخزون.", "error");
+            }
+        });
+
+        document.getElementById("deleteItemForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const id = formData.get("id");
+
+            try {
+                const response = await fetch(`/api/inventory/${id}`, {
+                    method: "DELETE"
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showMessage("تم حذف العنصر بنجاح!", "success");
+                    e.target.reset();
+                    fetchAllItems();
+                } else {
+                    showMessage(`فشل في حذف العنصر: ${result.error || response.statusText}`, "error");
+                }
+            } catch (error) {
+                console.error("Error deleting item:", error);
+                showMessage("حدث خطأ أثناء حذف العنصر.", "error");
+            }
+        });
+        fetchAllItems();
+    </script>
+</body>
+</html>
+
